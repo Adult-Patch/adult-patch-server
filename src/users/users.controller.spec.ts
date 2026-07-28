@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import type { UpdateOnboardingDto } from './dto/update-onboarding.dto.js';
 import type { UserLearningState } from './dto/user-learning-state.dto.js';
 import { UsersController } from './users.controller.js';
@@ -70,6 +71,33 @@ describe('UsersController', () => {
       code: 'SUCCESS',
       message: '온보딩 정보를 저장했습니다.',
       data: savedState,
+      timestamp: expect.any(String),
+    });
+  });
+
+  it('상태 초기화를 공통 성공 응답 형식으로 반환한다', async () => {
+    const resetLearningStateMock = jest
+      .fn<() => Promise<UserLearningState>>()
+      .mockResolvedValue(state);
+    const usersService = {
+      resetLearningState: resetLearningStateMock,
+    } as unknown as UsersService;
+    const controller = new UsersController(usersService);
+
+    const result = await controller.resetLearningState();
+
+    expect(resetLearningStateMock).toHaveBeenCalledTimes(1);
+    expect(
+      Reflect.getMetadata(
+        HTTP_CODE_METADATA,
+        UsersController.prototype.resetLearningState,
+      ),
+    ).toBe(200);
+    expect(result).toEqual({
+      success: true,
+      code: 'SUCCESS',
+      message: '사용자 학습 상태를 초기화했습니다.',
+      data: state,
       timestamp: expect.any(String),
     });
   });

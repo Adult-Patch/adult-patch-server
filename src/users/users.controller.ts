@@ -1,6 +1,15 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -56,5 +65,25 @@ export class UsersController {
   ): Promise<ApiResponse<UserLearningState>> {
     const state = await this.usersService.updateOnboarding(dto);
     return createSuccessResponse(state, '온보딩 정보를 저장했습니다.');
+  }
+
+  @Delete('state')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: '현재 사용자의 학습 상태 초기화',
+    description:
+      '개발·테스트 환경 전용 API입니다. 회원은 유지하고 온보딩과 패치 기록만 transaction으로 삭제합니다.',
+  })
+  @ApiOkResponse({
+    description: '사용자 학습 상태를 초기화했습니다.',
+    type: UserLearningStateResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: '운영 환경에서는 상태 초기화를 사용할 수 없습니다.',
+    type: ApiErrorResponseDto,
+  })
+  async resetLearningState(): Promise<ApiResponse<UserLearningState>> {
+    const state = await this.usersService.resetLearningState();
+    return createSuccessResponse(state, '사용자 학습 상태를 초기화했습니다.');
   }
 }
