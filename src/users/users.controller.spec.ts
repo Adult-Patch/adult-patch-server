@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import type { UpdateOnboardingDto } from './dto/update-onboarding.dto.js';
 import type { UserLearningState } from './dto/user-learning-state.dto.js';
 import { UsersController } from './users.controller.js';
@@ -86,6 +87,12 @@ describe('UsersController', () => {
     const result = await controller.resetLearningState();
 
     expect(resetLearningStateMock).toHaveBeenCalledTimes(1);
+    expect(
+      Reflect.getMetadata(
+        HTTP_CODE_METADATA,
+        UsersController.prototype.resetLearningState,
+      ),
+    ).toBe(200);
     expect(result).toEqual({
       success: true,
       code: 'SUCCESS',

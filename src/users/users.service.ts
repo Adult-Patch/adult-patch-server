@@ -28,27 +28,29 @@ export class UsersService {
   async getLearningStateByMemberId(
     memberId: string,
   ): Promise<UserLearningState> {
-    const [onboarding, progresses, selections, completions] = await Promise.all([
-      this.prisma.memberOnboarding.findUnique({
-        where: { memberId },
-      }),
-      this.prisma.memberPatchProgress.findMany({
-        where: { memberId },
-        orderBy: [{ patchId: 'asc' }, { id: 'asc' }],
-      }),
-      this.prisma.memberPatchSelection.findMany({
-        where: { memberId },
-        orderBy: [
-          { patchId: 'asc' },
-          { selectionType: 'asc' },
-          { id: 'asc' },
-        ],
-      }),
-      this.prisma.memberPatchCompletion.findMany({
-        where: { memberId },
-        orderBy: [{ completedAt: 'asc' }, { patchId: 'asc' }],
-      }),
-    ]);
+    const [onboarding, progresses, selections, completions] = await Promise.all(
+      [
+        this.prisma.memberOnboarding.findUnique({
+          where: { memberId },
+        }),
+        this.prisma.memberPatchProgress.findMany({
+          where: { memberId },
+          orderBy: [{ patchId: 'asc' }, { id: 'asc' }],
+        }),
+        this.prisma.memberPatchSelection.findMany({
+          where: { memberId },
+          orderBy: [
+            { patchId: 'asc' },
+            { selectionType: 'asc' },
+            { id: 'asc' },
+          ],
+        }),
+        this.prisma.memberPatchCompletion.findMany({
+          where: { memberId },
+          orderBy: [{ completedAt: 'asc' }, { patchId: 'asc' }],
+        }),
+      ],
+    );
 
     const patchSelections: Record<string, string> = {};
     const patchReviewSelections: Record<string, string> = {};

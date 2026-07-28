@@ -45,8 +45,7 @@ export class PatchesController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: '상황 판단 선택 저장',
-    description:
-      '선택을 저장한 후 현재 사용자의 전체 학습 상태를 반환합니다.',
+    description: '선택을 저장한 후 현재 사용자의 전체 학습 상태를 반환합니다.',
   })
   @ApiParam(PATCH_ID_PARAM)
   @ApiOkResponse({ type: UserLearningStateResponseDto })

@@ -84,9 +84,6 @@ export class UsersController {
   })
   async resetLearningState(): Promise<ApiResponse<UserLearningState>> {
     const state = await this.usersService.resetLearningState();
-    return createSuccessResponse(
-      state,
-      '사용자 학습 상태를 초기화했습니다.',
-    );
+    return createSuccessResponse(state, '사용자 학습 상태를 초기화했습니다.');
   }
 }

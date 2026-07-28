@@ -303,6 +303,52 @@ describe('UsersService', () => {
     expect(state.selectedInterests).toEqual([]);
   });
 
+  it('상태 필드별 정렬 기준을 고정한다', async () => {
+    const {
+      service,
+      progressFindManyMock,
+      selectionFindManyMock,
+      completionFindManyMock,
+    } = createTestContext({
+      progresses: [
+        {
+          id: 'progress-2',
+          memberId: MEMBER_ID,
+          patchId: 'patch-b',
+          currentStep: 2,
+          reviewCompletedAt: new Date('2026-07-30T00:00:00.000Z'),
+          startedAt: NOW,
+          updatedAt: NOW,
+        },
+        {
+          id: 'progress-1',
+          memberId: MEMBER_ID,
+          patchId: 'patch-a',
+          currentStep: 3,
+          reviewCompletedAt: NOW,
+          startedAt: NOW,
+          updatedAt: NOW,
+        },
+      ],
+    });
+
+    const result = await service.getLearningState();
+
+    expect(result.reviewCompletedPatchIds).toEqual(['patch-a', 'patch-b']);
+    expect(progressFindManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+      orderBy: [{ patchId: 'asc' }, { id: 'asc' }],
+    });
+    expect(selectionFindManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+      orderBy: [{ patchId: 'asc' }, { selectionType: 'asc' }, { id: 'asc' }],
+    });
+    expect(completionFindManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+      orderBy: [{ completedAt: 'asc' }, { patchId: 'asc' }],
+    });
+  });
+
   it('온보딩 저장 시 MemberOnboarding upsert를 호출한다', async () => {
     const dto: UpdateOnboardingDto = {
       selectedSituation: 'independence',
@@ -409,11 +455,10 @@ describe('UsersService', () => {
   });
 
   it('production 환경에서는 학습 상태 초기화를 거절한다', async () => {
-    const { service, transactionMock, getCurrentMemberMock } = createTestContext(
-      {
+    const { service, transactionMock, getCurrentMemberMock } =
+      createTestContext({
         nodeEnv: 'production',
-      },
-    );
+      });
 
     const error = await service
       .resetLearningState()

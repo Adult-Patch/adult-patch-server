@@ -55,6 +55,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return details.code;
     }
 
+    if (
+      status === HttpStatus.BAD_REQUEST &&
+      isErrorDetails(details) &&
+      (details.message === '지원하지 않는 패치입니다.' ||
+        (Array.isArray(details.message) &&
+          details.message.includes('지원하지 않는 패치입니다.')))
+    ) {
+      return 'INVALID_PATCH_ID';
+    }
+
     if (status === HttpStatus.BAD_REQUEST) {
       return 'VALIDATION_ERROR';
     }

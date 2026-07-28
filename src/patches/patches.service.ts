@@ -77,8 +77,8 @@ export class PatchesService {
     const member = await this.currentMemberService.getCurrentMember();
 
     await this.prisma.$transaction(async (transaction) => {
-      const reviewSelection =
-        await transaction.memberPatchSelection.findUnique({
+      const reviewSelection = await transaction.memberPatchSelection.findUnique(
+        {
           where: {
             memberId_patchId_selectionType: {
               memberId: member.id,
@@ -86,7 +86,8 @@ export class PatchesService {
               selectionType: PATCH_SELECTION_TYPE.REVIEW,
             },
           },
-        });
+        },
+      );
 
       if (reviewSelection === null) {
         throw new ConflictException({
