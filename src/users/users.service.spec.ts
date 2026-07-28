@@ -1,3 +1,5 @@
+import { ForbiddenException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { describe, expect, it, jest } from '@jest/globals';
 import { PrismaService } from '../database/prisma.service.js';
 import { CurrentMemberService } from '../members/current-member.service.js';
@@ -52,6 +54,7 @@ function createTestContext(options?: {
   progresses?: ProgressRecord[];
   selections?: SelectionRecord[];
   completions?: CompletionRecord[];
+  nodeEnv?: string;
 }) {
   const member = {
     id: MEMBER_ID,
@@ -86,34 +89,78 @@ function createTestContext(options?: {
   const completionFindManyMock = jest
     .fn<(args: unknown) => Promise<CompletionRecord[]>>()
     .mockResolvedValue(options?.completions ?? []);
+  const onboardingDeleteManyMock = jest
+    .fn<(args: unknown) => Promise<{ count: number }>>()
+    .mockResolvedValue({ count: 1 });
+  const progressDeleteManyMock = jest
+    .fn<(args: unknown) => Promise<{ count: number }>>()
+    .mockResolvedValue({ count: 1 });
+  const selectionDeleteManyMock = jest
+    .fn<(args: unknown) => Promise<{ count: number }>>()
+    .mockResolvedValue({ count: 1 });
+  const completionDeleteManyMock = jest
+    .fn<(args: unknown) => Promise<{ count: number }>>()
+    .mockResolvedValue({ count: 1 });
+  const memberDeleteMock = jest
+    .fn<(args: unknown) => Promise<typeof member>>()
+    .mockResolvedValue(member);
+  const transactionMock = jest
+    .fn<(operations: unknown[]) => Promise<unknown[]>>()
+    .mockResolvedValue([
+      { count: 1 },
+      { count: 1 },
+      { count: 1 },
+      { count: 1 },
+    ]);
 
   const prisma = {
     memberOnboarding: {
       findUnique: onboardingFindUniqueMock,
       upsert: onboardingUpsertMock,
+      deleteMany: onboardingDeleteManyMock,
     },
     memberPatchProgress: {
       findMany: progressFindManyMock,
+      deleteMany: progressDeleteManyMock,
     },
     memberPatchSelection: {
       findMany: selectionFindManyMock,
+      deleteMany: selectionDeleteManyMock,
     },
     memberPatchCompletion: {
       findMany: completionFindManyMock,
+      deleteMany: completionDeleteManyMock,
     },
+    member: {
+      delete: memberDeleteMock,
+    },
+    $transaction: transactionMock,
   } as unknown as PrismaService;
   const currentMemberService = {
     getCurrentMember: getCurrentMemberMock,
   } as unknown as CurrentMemberService;
+  const configGetMock = jest
+    .fn<(propertyPath: string) => string | undefined>()
+    .mockReturnValue(options?.nodeEnv ?? 'development');
+  const configService = {
+    get: configGetMock,
+  } as unknown as ConfigService;
 
   return {
-    service: new UsersService(prisma, currentMemberService),
+    service: new UsersService(prisma, currentMemberService, configService),
     getCurrentMemberMock,
+    configGetMock,
     onboardingFindUniqueMock,
     onboardingUpsertMock,
+    onboardingDeleteManyMock,
     progressFindManyMock,
+    progressDeleteManyMock,
     selectionFindManyMock,
+    selectionDeleteManyMock,
     completionFindManyMock,
+    completionDeleteManyMock,
+    memberDeleteMock,
+    transactionMock,
   };
 }
 
@@ -317,5 +364,67 @@ describe('UsersService', () => {
       patchProgress: {},
       patchCompletedAt: {},
     });
+  });
+
+  it('development 환경에서 회원의 학습 데이터만 transaction으로 삭제한다', async () => {
+    const {
+      service,
+      transactionMock,
+      onboardingDeleteManyMock,
+      progressDeleteManyMock,
+      selectionDeleteManyMock,
+      completionDeleteManyMock,
+      memberDeleteMock,
+    } = createTestContext({ nodeEnv: 'development' });
+
+    const result = await service.resetLearningState();
+
+    expect(transactionMock).toHaveBeenCalledTimes(1);
+    expect(onboardingDeleteManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+    });
+    expect(progressDeleteManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+    });
+    expect(selectionDeleteManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+    });
+    expect(completionDeleteManyMock).toHaveBeenCalledWith({
+      where: { memberId: MEMBER_ID },
+    });
+    expect(memberDeleteMock).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      onboardingCompleted: false,
+      selectedSituation: '',
+      selectedInterests: [],
+      experienceLevel: '',
+      completedPatchIds: [],
+      completedMissionIds: [],
+      reviewCompletedPatchIds: [],
+      patchSelections: {},
+      patchReviewSelections: {},
+      patchProgress: {},
+      patchCompletedAt: {},
+    });
+  });
+
+  it('production 환경에서는 학습 상태 초기화를 거절한다', async () => {
+    const { service, transactionMock, getCurrentMemberMock } = createTestContext(
+      {
+        nodeEnv: 'production',
+      },
+    );
+
+    const error = await service
+      .resetLearningState()
+      .catch((caughtError: unknown) => caughtError);
+
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect((error as ForbiddenException).getResponse()).toEqual({
+      code: 'STATE_RESET_NOT_ALLOWED',
+      message: '운영 환경에서는 학습 상태를 초기화할 수 없습니다.',
+    });
+    expect(getCurrentMemberMock).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
   });
 });
