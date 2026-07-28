@@ -1,0 +1,32 @@
+name: adult-patch
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: adult-patch-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-adult_patch}
+      POSTGRES_USER: ${POSTGRES_USER:-adult_patch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adult_patch_local}
+
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+
+    volumes:
+      - adult-patch-postgres-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  adult-patch-postgres-data:
