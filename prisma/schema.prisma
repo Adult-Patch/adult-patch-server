@@ -9,9 +9,68 @@ datasource db {
 }
 
 model Member {
-  id        String   @id @default(uuid())
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id               String                  @id @default(uuid())
+  createdAt        DateTime                @default(now()) @map("created_at")
+  updatedAt        DateTime                @updatedAt @map("updated_at")
+  onboarding       MemberOnboarding?
+  patchProgresses  MemberPatchProgress[]
+  patchSelections  MemberPatchSelection[]
+  patchCompletions MemberPatchCompletion[]
 
   @@map("members")
+}
+
+model MemberOnboarding {
+  id                  String   @id @default(uuid())
+  memberId            String   @unique @map("member_id")
+  onboardingCompleted Boolean  @default(false) @map("onboarding_completed")
+  selectedSituation   String   @map("selected_situation")
+  selectedInterests   Json     @map("selected_interests")
+  experienceLevel     String   @map("experience_level")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  member              Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("member_onboardings")
+}
+
+model MemberPatchProgress {
+  id                String    @id @default(uuid())
+  memberId          String    @map("member_id")
+  patchId           String    @map("patch_id")
+  currentStep       Int       @default(1) @map("current_step")
+  reviewCompletedAt DateTime? @map("review_completed_at")
+  startedAt         DateTime  @default(now()) @map("started_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  member            Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, patchId])
+  @@map("member_patch_progresses")
+}
+
+model MemberPatchSelection {
+  id            String   @id @default(uuid())
+  memberId      String   @map("member_id")
+  patchId       String   @map("patch_id")
+  selectionType String   @map("selection_type")
+  choiceId      String   @map("choice_id")
+  answeredAt    DateTime @default(now()) @map("answered_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  member        Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, patchId, selectionType])
+  @@map("member_patch_selections")
+}
+
+model MemberPatchCompletion {
+  id               String   @id @default(uuid())
+  memberId         String   @map("member_id")
+  patchId          String   @map("patch_id")
+  missionCompleted Boolean  @default(true) @map("mission_completed")
+  completedAt      DateTime @default(now()) @map("completed_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  member           Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, patchId])
+  @@map("member_patch_completions")
 }
