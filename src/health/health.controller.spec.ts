@@ -1,51 +1,35 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { describe, expect, it, jest } from '@jest/globals';
 
-import { HealthController } from './health.controller';
-import { HealthService, HealthStatus } from './health.service';
+import { HealthController } from './health.controller.js';
+
+import { HealthService, type HealthStatus } from './health.service.js';
 
 describe('HealthController', () => {
-  let controller: HealthController;
+  it('공통 성공 응답 형식으로 상태를 반환한다', async () => {
+    const health: HealthStatus = {
+      status: 'UP',
+      database: 'UP',
+    };
 
-  const healthStatus: HealthStatus = {
-    status: 'UP',
-    database: 'UP',
-    service: 'adult-patch-server',
-    checkedAt: '2026-07-28T00:00:00.000Z',
-  };
+    const checkMock = jest
+      .fn<() => Promise<HealthStatus>>()
+      .mockResolvedValue(health);
 
-  const healthServiceMock = {
-    check: jest.fn().mockResolvedValue(healthStatus),
-  };
+    const healthService = {
+      check: checkMock,
+    } as unknown as HealthService;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [HealthController],
+    const controller = new HealthController(healthService);
 
-      providers: [
-        {
-          provide: HealthService,
-          useValue: healthServiceMock,
-        },
-      ],
-    }).compile();
+    const result = await controller.check();
 
-    controller = module.get<HealthController>(HealthController);
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('서버 상태를 반환한다', async () => {
-    const result = await controller.getHealth();
-
-    expect(healthServiceMock.check).toHaveBeenCalledTimes(1);
+    expect(checkMock).toHaveBeenCalledTimes(1);
 
     expect(result).toEqual({
       success: true,
       code: 'SUCCESS',
-      message: '서버가 정상적으로 실행 중입니다.',
-      data: healthStatus,
+      message: '요청을 정상적으로 처리했습니다.',
+      data: health,
       timestamp: expect.any(String),
     });
   });

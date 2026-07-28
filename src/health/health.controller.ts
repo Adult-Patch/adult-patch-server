@@ -1,13 +1,19 @@
 import { Controller, Get } from '@nestjs/common';
-
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
-
 import {
-  ApiSuccessResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
   createSuccessResponse,
-} from '../common/response/api-response';
-
-import { HealthService, HealthStatus } from './health.service';
+  type ApiResponse,
+} from '../common/responses/api-response.js';
+import {
+  HealthErrorResponseDto,
+  HealthResponseDto,
+} from './dto/health-response.dto.js';
+import { HealthService, type HealthStatus } from './health.service.js';
 
 @ApiTags('Health')
 @Controller('health')
@@ -15,12 +21,17 @@ export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
   @Get()
-  @ApiOperation({
-    summary: '서버 및 데이터베이스 상태 확인',
+  @ApiOperation({ summary: '서버와 데이터베이스 상태 확인' })
+  @ApiOkResponse({
+    description: '서버와 데이터베이스가 정상 상태입니다.',
+    type: HealthResponseDto,
   })
-  async getHealth(): Promise<ApiSuccessResponse<HealthStatus>> {
-    const status = await this.healthService.check();
-
-    return createSuccessResponse(status, '서버가 정상적으로 실행 중입니다.');
+  @ApiServiceUnavailableResponse({
+    description: '데이터베이스 연결을 확인할 수 없습니다.',
+    type: HealthErrorResponseDto,
+  })
+  async check(): Promise<ApiResponse<HealthStatus>> {
+    const health = await this.healthService.check();
+    return createSuccessResponse(health);
   }
 }

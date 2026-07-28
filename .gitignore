@@ -1,41 +1,30 @@
-# Dependencies
-/node_modules
+# dependencies
+node_modules/
 
-# Build
-/dist
+# build and test output
+dist/
+coverage/
 
-# Test
-/coverage
-
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Environment variables
+# environment variables
 .env
 .env.*
 !.env.example
 
-# Prisma generated client
-/src/generated/prisma
+# local database
+*.db
+*.db-journal
+prisma/*.db
+prisma/*.db-journal
 
-# IDE
-.idea
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
+# generated Prisma client
+src/generated/
 
-# OS
+# editor and operating system
+.idea/
+.vscode/
 .DS_Store
 Thumbs.db
 
-# Nest
-*.tsbuildinfo
-
-# Temporary
-.tmp
-.temp
+# logs
+*.log
+npm-debug.log*
